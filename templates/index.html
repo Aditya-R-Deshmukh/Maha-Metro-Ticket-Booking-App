@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header text-center">
+  <h1 class="display-5 fw-bold mb-3">Welcome to Maha Metro</h1>
+  <p class="lead mb-4 opacity-75">Seamless Travel across Pune, Nagpur & Mumbai</p>
+  {% if not current_user.is_authenticated %}
+  <div class="d-flex justify-content-center gap-3">
+    <a href="{{ url_for('auth.login') }}" class="btn btn-light px-4 py-2 fw-bold text-primary shadow-sm">
+      <i class="fas fa-sign-in-alt me-2"></i>Login
+    </a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light px-4 py-2 fw-bold shadow-sm">
+      <i class="fas fa-user-plus me-2"></i>Register
+    </a>
+  </div>
+  {% else %}
+  <div class="d-flex justify-content-center gap-3">
+    <a href="{{ url_for('tickets.book_ticket') }}" class="btn btn-light px-4 py-2 fw-bold text-primary shadow-sm">
+      <i class="fas fa-ticket-alt me-2"></i>Book Ticket
+    </a>
+    <a href="{{ url_for('passes.buy_pass') }}" class="btn btn-outline-light px-4 py-2 fw-bold shadow-sm">
+      <i class="fas fa-id-card me-2"></i>Buy Pass
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+{% if current_user.is_authenticated %}
+<div class="row g-4 mb-5">
+  <!-- Active Tickets Card -->
+  <div class="col-lg-4 col-md-6">
+    <div class="card h-100 ticket-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="text-secondary"><i class="fas fa-ticket-alt me-2"></i>Tickets</span>
+        <span class="badge bg-secondary">Active</span>
+      </div>
+      <div class="card-body d-flex flex-column">
+        <div id="active-tickets-list" class="flex-grow-1">
+          <div class="text-center text-muted py-3">
+            <i class="fas fa-spinner fa-spin me-2"></i>Loading...
+          </div>
+        </div>
+        <div class="d-grid mt-3">
+          <a href="{{ url_for('tickets.view_tickets') }}" class="btn btn-outline-primary btn-sm">View All Tickets</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wallet Card -->
+  <div class="col-lg-4 col-md-6">
+    <div class="card h-100 wallet-card">
+      <div class="card-header">
+        <span class="text-secondary"><i class="fas fa-wallet me-2"></i>Wallet</span>
+      </div>
+      <div class="card-body text-center d-flex flex-column justify-content-center">
+        <h6 class="text-muted text-uppercase small mb-2">Available Balance</h6>
+        <h2 class="display-6 fw-bold text-primary mb-4">₹{{ "%.2f"|format(current_user.wallet_balance) }}</h2>
+
+        <form id="quick-topup" action="{{ url_for('wallet.topup') }}" method="POST">
+          <div class="input-group">
+            <span class="input-group-text bg-light">₹</span>
+            <input type="number" name="amount" id="topup-amount" class="form-control" placeholder="Amount" min="10"
+              required>
+            <button class="btn btn-primary" type="submit">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Passes Card -->
+  <div class="col-lg-4 col-md-6">
+    <div class="card h-100 pass-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="text-secondary"><i class="fas fa-id-badge me-2"></i>Passes</span>
+        <a href="{{ url_for('passes.buy_pass') }}" class="text-decoration-none small">Buy New</a>
+      </div>
+      <div class="card-body">
+        <div id="active-passes-list">
+          <p class="text-muted text-center py-3 small">No active passes found.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Fetch active tickets
+  async function loadDashboard() {
+    try {
+      const res = await fetch('/tickets/active');
+      const data = await res.json();
+      const list = document.getElementById('active-tickets-list');
+      if (data.tickets && data.tickets.length === 0) {
+        list.innerHTML = '<p class="text-muted small">No active tickets</p>';
+      } else if (data.tickets) {
+        list.innerHTML = data.tickets.map(t =>
+          `<div class="border-bottom py-2">
+                    <strong class="small">${t.from_station} → ${t.to_station}</strong><br>
+                    <small class="text-danger">Expires: ${t.valid_until}</small>
+                </div>`
+        ).join('');
+      }
+    } catch (e) {
+      console.error('Tickets load error:', e);
+    }
+  }
+
+  // Fetch active passes
+  async function loadPasses() {
+    try {
+      const res = await fetch('/passes/active');
+      const data = await res.json();
+      const list = document.getElementById('active-passes-list');
+      if (data.passes && data.passes.length === 0) {
+        list.innerHTML = '<p class="text-muted text-center py-3 small">No active passes found.</p>';
+      } else if (data.passes) {
+        list.innerHTML = data.passes.map(p =>
+          `<div class="border-bottom py-2">
+                    <strong class="small">${p.pass_type.toUpperCase()} - ${p.city.toUpperCase()}</strong><br>
+                    <small class="text-success">Valid until: ${p.valid_until}</small><br>
+                    <small class="text-muted">${p.days_remaining} days left</small>
+                </div>`
+        ).join('');
+      }
+    } catch (e) {
+      console.error('Passes load error:', e);
+    }
+  }
+
+  document.getElementById('quick-topup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const amt = document.getElementById('topup-amount').value;
+    const res = await fetch('/wallet/topup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: amt })
+    });
+    const d = await res.json();
+    if (d.success) location.reload();
+  });
+
+  // Load all dashboard data
+  loadDashboard();
+  loadPasses();
+</script>
+{% endif %}
+{% endblock %}

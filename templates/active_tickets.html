@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-4" id="ticketTabs">
+    <li class="nav-item">
+        <a class="nav-link active" id="active-tab" data-bs-toggle="tab" href="#active" role="tab">Active Tickets</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" id="expired-tab" data-bs-toggle="tab" href="#expired" role="tab">Expired Tickets</a>
+    </li>
+</ul>
+
+<div class="tab-content" id="myTabContent">
+    <div class="tab-pane fade show active" id="active" role="tabpanel">
+        <div class="row">
+            {% if active_tickets %}
+            {% for t in active_tickets %}
+            <div class="col-md-6 mb-3">
+                <div class="card shadow-sm border-primary">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h5 class="card-title text-primary">#{{ t.ticket_number }}</h5>
+                            <span class="badge bg-success">ACTIVE</span>
+                        </div>
+                        <p class="mb-1"><strong>{{ t.from_station.station_name }}</strong> ➜ <strong>{{
+                                t.to_station.station_name }}</strong></p>
+                        <p class="text-muted small">Booked: {{ t.booking_timestamp.strftime('%H:%M') }}</p>
+
+                        <div class="alert alert-light border mt-3 text-center">
+                            <h4 class="timer text-danger fw-bold" data-time-remaining="{{ t.time_remaining() }}"
+                                data-ticket-id="{{ t.id }}">
+                                --:--
+                            </h4>
+                            <small class="text-muted">Expires: {{ t.valid_until.strftime('%H:%M') }}</small>
+                        </div>
+
+                        <div class="text-center">
+                            {% if t.qr_code_path %}
+                            <img src="/{{ t.qr_code_path }}" alt="QR" class="img-fluid" style="max-width: 150px;">
+                            {% else %}
+                            <p>No QR</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="col-12 text-center py-5">
+                <p class="text-muted">No active tickets</p>
+                <a href="{{ url_for('tickets.book_ticket') }}" class="btn btn-primary">Book Now</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="tab-pane fade" id="expired" role="tabpanel">
+        <!-- Expired List -->
+        <div class="list-group">
+            {% if expired_tickets %}
+            {% for t in expired_tickets %}
+            <div class="list-group-item list-group-item-action bg-light text-muted">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">{{ t.from_station.station_name }} ➜ {{ t.to_station.station_name }}</h5>
+                    <small>Expired</small>
+                </div>
+                <small>Booked: {{ t.booking_timestamp.strftime('%d %b %Y %H:%M') }}</small>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p class="text-muted p-3">No expired history</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

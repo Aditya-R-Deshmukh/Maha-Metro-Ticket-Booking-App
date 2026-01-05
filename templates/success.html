@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="card p-5 shadow-sm border-success">
+            <div class="mb-4">
+                <div style="font-size: 80px; color: #28a745;">✅</div>
+            </div>
+            <h2 class="mb-3 text-success">Success!</h2>
+            <p class="lead mb-4">{{ message }}</p>
+
+            <div class="d-grid gap-2">
+                <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-lg">Go to Dashboard</a>
+                <a href="{{ url_for('tickets.view_tickets') }}" class="btn btn-outline-secondary">View Active
+                    Tickets</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

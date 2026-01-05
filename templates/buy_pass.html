@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h2 class="mb-4">Buy Metro Pass</h2>
+            <form id="pass-form" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label>City</label>
+                    <select name="city" class="form-select" required>
+                        <option value="pune">Pune</option>
+                        <option value="nagpur">Nagpur</option>
+                        <option value="mumbai">Mumbai</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label>Pass Type</label>
+                    <select name="pass_type" class="form-select" required>
+                        <option value="daily">Daily Pass</option>
+                        <option value="monthly">Monthly Pass</option>
+                        <option value="yearly">Yearly Pass</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label>Category</label>
+                    <select name="category" class="form-select" id="cat-select" required>
+                        <option value="regular">Regular</option>
+                        <option value="student">Student (30% Off)</option>
+                        <option value="senior">Senior Citizen (20% Off)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3 d-none" id="proof-div">
+                    <label>Upload ID Proof</label>
+                    <input type="file" name="proof_document" class="form-control" accept="image/*,.pdf">
+                    <small class="text-muted">Required for Student/Senior passes</small>
+                </div>
+
+                <div class="info-box bg-light p-3 rounded mb-3">
+                    <h5>Price: ₹<span id="price-display">--</span></h5>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 btn-lg">Purchase Pass</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const PRICES = {
+        'pune': { 'daily': 100, 'monthly': 1000, 'yearly': 10000 },
+        'nagpur': { 'daily': 80, 'monthly': 800, 'yearly': 8000 },
+        'mumbai': { 'daily': 150, 'monthly': 1500, 'yearly': 15000 }
+    };
+
+    const form = document.getElementById('pass-form');
+    const catSelect = document.getElementById('cat-select');
+    const proofDiv = document.getElementById('proof-div');
+
+    // Update price and proof visibility
+    function update() {
+        const city = form.city.value;
+        const type = form.pass_type.value;
+        const cat = form.category.value;
+
+        let price = PRICES[city][type];
+        if (cat === 'student') price *= 0.7;
+        if (cat === 'senior') price *= 0.8;
+
+        document.getElementById('price-display').textContent = price.toFixed(2);
+
+        if (cat === 'student' || cat === 'senior') proofDiv.classList.remove('d-none');
+        else proofDiv.classList.add('d-none');
+    }
+
+    form.addEventListener('change', update);
+    update();
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+
+        try {
+            const res = await fetch('/passes/buy', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert('Pass Purchased!');
+                window.location.href = "/success?msg=Pass%20Purchase%20Successful!%20View%20in%20dashboard.";
+            } else {
+                alert(data.error);
+            }
+        } catch (e) { console.error(e); }
+    });
+</script>
+{% endblock %}

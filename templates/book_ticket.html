@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-4 fade-in">
+    <div class="col-lg-8 col-md-10">
+        <!-- Location Banner -->
+        <div class="card shadow-sm border-0 mb-4 bg-white">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1 text-primary"><i class="fas fa-map-marker-alt me-2"></i>Detected City: <span
+                            id="detected-city" class="fw-bold">...</span></h5>
+                    <small class="text-muted" id="loc-loading">Using GPS for smart booking</small>
+                </div>
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="detectUserLocation()">
+                    <i class="fas fa-sync-alt me-1"></i> Refresh
+                </button>
+            </div>
+            <div class="card-footer bg-light border-0">
+                <small class="text-dark"><i class="fas fa-subway me-2"></i>Nearest Station: <span id="nearest-station"
+                        class="fw-bold">Detecting...</span></small>
+            </div>
+        </div>
+
+        <!-- Booking Form -->
+        <div class="card shadow-lg border-0 rounded-3">
+            <div class="card-header bg-primary text-white p-4 rounded-top">
+                <h3 class="mb-0"><i class="fas fa-ticket-alt me-2"></i>Book Ticket</h3>
+            </div>
+            <div class="card-body p-4">
+                <form id="booking-form">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary">From Station</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-train"></i></span>
+                                <select class="form-select border-secondary-subtle" id="from-station" required>
+                                    <option value="">Waiting for location...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary">To Station</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-map-pin"></i></span>
+                                <select class="form-select border-secondary-subtle" id="to-station" required>
+                                    <option value="">Select Destination</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info border-0 bg-info-subtle mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="far fa-calendar-alt me-2"></i>Date:</span>
+                            <strong>{{ now.strftime('%d %b %Y') }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><i class="far fa-clock me-2"></i>Validity:</span>
+                            <span class="badge bg-warning text-dark">30 Minutes</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 btn-lg py-3 mt-2 shadow-sm transition-hover">
+                        Confirm Booking
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('booking-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fromId = document.getElementById('from-station').value;
+        const toId = document.getElementById('to-station').value;
+        const city = document.getElementById('detected-city').textContent.trim();
+
+        if (!fromId || !toId) {
+            alert("Please select stations");
+            return;
+        }
+
+        try {
+            const res = await fetch('/tickets/book', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    from_station_id: fromId,
+                    to_station_id: toId,
+                    city: city.toLowerCase()
+                })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                window.location.href = "/success?msg=Ticket%20Booked%20Successfully!";
+            } else {
+                alert(data.error || "Booking failed");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Error booking ticket");
+        }
+    });
+</script>
+{% endblock %}
